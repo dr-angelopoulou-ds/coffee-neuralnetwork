@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Coffee Shop Neural Network (Interactive)</title>
+  <style>
+    :root { --bg:#0b0f14; --card:#121926; --muted:#93a4b8; --text:#e8eef7; --accent:#7dd3fc; --good:#34d399; --warn:#fbbf24; --bad:#fb7185; }
+    * { box-sizing:border-box; }
+    body { margin:0; background:linear-gradient(180deg,#070a0f,#0b0f14 30%,#070a0f); color:var(--text); font:14px/1.45 system-ui, -apple-system, Segoe UI, Roboto, Arial; }
+    header { padding:18px 16px; border-bottom:1px solid rgba(255,255,255,.06); position:sticky; top:0; backdrop-filter: blur(8px); background:rgba(11,15,20,.75); z-index:2; }
+    header h1 { margin:0; font-size:16px; letter-spacing:.2px; }
+    header p { margin:6px 0 0; color:var(--muted); font-size:12px; }
+    .wrap { max-width:1150px; margin:0 auto; padding:16px; display:grid; gap:14px; grid-template-columns: 360px 1fr; }
+    .card { background:rgba(18,25,38,.85); border:1px solid rgba(255,255,255,.06); border-radius:16px; padding:14px; box-shadow:0 12px 30px rgba(0,0,0,.35); }
+    .card h2 { margin:0 0 10px; font-size:13px; color:#dbe7ff; letter-spacing:.2px; }
+    .muted { color:var(--muted); }
+    .row { display:grid; grid-template-columns: 1fr auto; align-items:center; gap:10px; margin:10px 0; }
+    label { color:#cfe0ff; font-size:12px; }
+    input[type="range"] { width:100%; }
+    .pill { padding:4px 8px; border-radius:999px; font-size:12px; background:rgba(125,211,252,.12); border:1px solid rgba(125,211,252,.25); color:#d7f2ff; }
+    .btns { display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
+    button { cursor:pointer; border:1px solid rgba(255,255,255,.10); background:rgba(255,255,255,.06); color:var(--text); padding:9px 10px; border-radius:12px; font-weight:600; }
+    button:hover { background:rgba(255,255,255,.09); }
+    button.primary { background:rgba(125,211,252,.18); border-color:rgba(125,211,252,.35); }
+    button.danger { background:rgba(251,113,133,.16); border-color:rgba(251,113,133,.35); }
+    .grid2 { display:grid; grid-template-columns: 1fr 1fr; gap:10px; }
+    .tiny { font-size:12px; }
+    .kpi { display:flex; gap:10px; flex-wrap:wrap; }
+    .kpi .box { padding:10px; border-radius:14px; background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.06); min-width:140px; }
+    .kpi .box .v { font-size:16px; font-weight:800; }
+    .kpi .box .t { font-size:12px; color:var(--muted); margin-top:2px; }
+    canvas { width:100%; height:520px; display:block; border-radius:14px; background:radial-gradient(900px 420px at 20% 0%, rgba(125,211,252,.10), transparent 55%),
+                                                      radial-gradient(700px 380px at 90% 40%, rgba(52,211,153,.10), transparent 50%),
+                                                      rgba(255,255,255,.02);
+             border:1px solid rgba(255,255,255,.06);
+    }
+    .legend { display:flex; gap:10px; flex-wrap:wrap; margin-top:10px; }
+    .dot { width:10px; height:10px; border-radius:50%; display:inline-block; margin-right:6px; vertical-align:middle; }
+    .hr { height:1px; background:rgba(255,255,255,.06); margin:12px 0; }
+    .note { padding:10px; border-radius:14px; background:rgba(255,255,255,.03); border:1px dashed rgba(255,255,255,.12); }
+    .select { width:100%; padding:10px; border-radius:12px; border:1px solid rgba(255,255,255,.10); background:rgba(0,0,0,.18); color:var(--text); }
+    a { color:var(--accent); text-decoration:none; }
+  </style>
+</head>
+<body>
+<header>
+  <h1>Neural Networks as a Coffee Shop: the Barista Learns Preferences</h1>
+  <p>Move the sliders (customer features), choose a “true order,” then train the barista brain (a tiny neural net) to recommend the right drink.</p>
+</header>
+
+<div class="wrap">
+  <section class="card">
+    <h2>1) Customer preferences (inputs / features)</h2>
+
+    <div class="row">
+      <label>Sweet tooth (0 = not sweet, 1 = very sweet)</label>
+      <span class="pill" id="vSweet">0.50</span>
+    </div>
+    <input id="sweet" type="range" min="0" max="1" step="0.01" value="0.50"/>
+
+    <div class="row">
+      <label>Caffeine need (0 = decaf vibes, 1 = need rockets)</label>
+      <span class="pill" id="vCaf">0.50</span>
+    </div>
+    <input id="caf" type="range" min="0" max="1" step="0.01" value="0.50"/>
+
+    <div class="row">
+      <label>Milk preference (0 = black coffee, 1 = lots of milk)</label>
+      <span class="pill" id="vMilk">0.50</span>
+    </div>
+    <input id="milk" type="range" min="0" max="1" step="0.01" value="0.50"/>
+
+    <div class="row">
+      <label>Temperature (0 = iced, 1 = hot)</label>
+      <span class="pill" id="vTemp">0.50</span>
+    </div>
+    <input id="temp" type="range" min="0" max="1" step="0.01" value="0.50"/>
+
+    <div class="hr"></div>
+
+    <h2>2) What did the customer actually order? (label)</h2>
+    <select id="label" class="select">
+      <option value="0">Iced Americano</option>
+      <option value="1">Latte</option>
+      <option value="2">Mocha</option>
+      <option value="3">Cold Brew</option>
+    </select>
+
+    <div class="btns">
+      <button class="primary" id="addExample">Add training example</button>
+      <button id="autoSample">Random customer</button>
+      <button id="recommend">Recommend now</button>
+    </div>
+
+    <div class="hr"></div>
+
+    <h2>3) Train the barista brain</h2>
+    <div class="grid2">
+      <div>
+        <div class="row"><label>Learning rate</label><span class="pill" id="vLR">0.15</span></div>
+        <input id="lr" type="range" min="0.01" max="0.5" step="0.01" value="0.15"/>
+      </div>
+      <div>
+        <div class="row"><label>Steps per click</label><span class="pill" id="vSteps">30</span></div>
+        <input id="steps" type="range" min="1" max="200" step="1" value="30"/>
+      </div>
+    </div>
+
+    <div class="btns">
+      <button class="primary" id="trainOnce">Train</button>
+      <button id="trainMany">Train ×10</button>
+      <button class="danger" id="reset">Reset brain</button>
+    </div>
+
+    <div class="hr"></div>
+
+    <div class="kpi">
+      <div class="box">
+        <div class="v" id="kpiLoss">—</div>
+        <div class="t">Avg training loss (lower is better)</div>
+      </div>
+      <div class="box">
+        <div class="v" id="kpiAcc">—</div>
+        <div class="t">Train accuracy</div>
+      </div>
+      <div class="box">
+        <div class="v" id="kpiN">0</div>
+        <div class="t">Examples in “receipt stack”</div>
+      </div>
+    </div>
+
+    <div class="hr"></div>
+
+    <div class="note tiny">
+      <b>How to narrate it:</b> sliders = <i>inputs</i>, selected drink = <i>label</i>, bars/lines = <i>weights</i>, “Train” = <i>backprop + gradient descent</i>, probabilities = <i>softmax outputs</i>.
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Barista brain + recommendation (network view)</h2>
+    <canvas id="viz" width="900" height="520"></canvas>
+
+    <div class="legend tiny">
+      <span><span class="dot" style="background: var(--accent)"></span>Inputs (customer preferences)</span>
+      <span><span class="dot" style="background: var(--good)"></span>Hidden “taste” neurons</span>
+      <span><span class="dot" style="background: var(--warn)"></span>Outputs (drink scores)</span>
+      <span class="muted">Line thickness shows weight magnitude; green = positive influence, pink = negative.</span>
+    </div>
+
+    <div class="hr"></div>
+
+    <div class="grid2">
+      <div class="note tiny" id="recBox">
+        <b>Recommendation:</b> —<br/>
+        <span class="muted">Click “Recommend now” to see probabilities.</span>
+      </div>
+      <div class="note tiny">
+        <b>Tip:</b> Add 10–30 examples with “Add training example,” then train a few times.
+        Watch how the network’s connections shift to match patterns.
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+/**
+ * Coffee Shop Neural Net
+ * - Inputs: 4 features
+ * - Hidden: 5 neurons (ReLU)
+ * - Outputs: 4 drinks (softmax)
+ * - Training: cross-entropy loss + SGD
+ */
+
+const drinks = ["Iced Americano", "Latte", "Mocha", "Cold Brew"];
+const inputNames = ["Sweet", "Caffeine", "Milk", "Temp"];
+const hiddenNames = ["Taste-1","Taste-2","Taste-3","Taste-4","Taste-5"];
+
+const el = (id)=>document.getElementById(id);
+const canvas = el("viz");
+const ctx = canvas.getContext("2d");
+
+const state = {
+  x: [0.5,0.5,0.5,0.5],
+  y: 0,
+  lr: 0.15,
+  steps: 30,
+  data: [],
+  // weights
+  W1: [], b1: [],
+  W2: [], b2: [],
+  lastProbs: [0.25,0.25,0.25,0.25],
+  lastPred: 0,
+  lastMsg: "—"
+};
+
+function randn(scale=0.2){
+  // approx normal
+  let u=0,v=0;
+  while(u===0) u=Math.random();
+  while(v===0) v=Math.random();
+  return scale*Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*v);
+}
+
+function init(){
+  const inN=4, hidN=5, outN=4;
+  state.W1 = Array.from({length:hidN}, ()=>Array.from({length:inN}, ()=>randn(0.35)));
+  state.b1 = Array.from({length:hidN}, ()=>randn(0.05));
+  state.W2 = Array.from({length:outN}, ()=>Array.from({length:hidN}, ()=>randn(0.35)));
+  state.b2 = Array.from({length:outN}, ()=>randn(0.05));
+  state.lastProbs = Array(outN).fill(1/outN);
+  updateKPIs();
+  draw();
+}
+
+function relu(z){ return Math.max(0,z); }
+function reluGrad(z){ return z>0 ? 1 : 0; }
+
+function softmax(logits){
+  const m = Math.max(...logits);
+  const exps = logits.map(v=>Math.exp(v-m));
+  const s = exps.reduce((a,b)=>a+b,0);
+  return exps.map(v=>v/s);
+}
+
+function forward(x){
+  // hidden pre-activations
+  const z1 = state.W1.map((row,i)=> row.reduce((sum,w,j)=>sum+w*x[j], state.b1[i]));
+  const h  = z1.map(relu);
+  const z2 = state.W2.map((row,i)=> row.reduce((sum,w,j)=>sum+w*h[j], state.b2[i]));
+  const p  = softmax(z2);
+  return {z1,h,z2,p};
+}
+
+function lossCE(p, y){
+  return -Math.log(Math.max(1e-12, p[y]));
+}
+
+function trainStep(x,y){
+  const {z1,h,p} = forward(x);
+
+  // gradients output
+  const dz2 = p.slice();
+  dz2[y] -= 1; // softmax+CE
+
+  // dW2, db2
+  const dW2 = state.W2.map((row,i)=> row.map((_,j)=> dz2[i]*h[j]));
+  const db2 = dz2;
+
+  // backprop to hidden
+  const dh = h.map((_,j)=> state.W2.reduce((sum,row,i)=> sum + row[j]*dz2[i], 0));
+  const dz1 = dh.map((v,i)=> v * reluGrad(z1[i]));
+
+  // dW1, db1
+  const dW1 = state.W1.map((row,i)=> row.map((_,j)=> dz1[i]*x[j]));
+  const db1 = dz1;
+
+  // SGD update
+  const lr = state.lr;
+  for(let i=0;i<state.W2.length;i++){
+    for(let j=0;j<state.W2[0].length;j++){
+      state.W2[i][j] -= lr*dW2[i][j];
+    }
+    state.b2[i] -= lr*db2[i];
+  }
+  for(let i=0;i<state.W1.length;i++){
+    for(let j=0;j<state.W1[0].length;j++){
+      state.W1[i][j] -= lr*dW1[i][j];
+    }
+    state.b1[i] -= lr*db1[i];
+  }
+
+  return lossCE(p,y);
+}
+
+function train(steps){
+  if(state.data.length===0){
+    state.lastMsg = "Add at least 1 training example (a receipt) first.";
+    draw();
+    return;
+  }
+  let loss=0;
+  for(let s=0;s<steps;s++){
+    const ex = state.data[Math.floor(Math.random()*state.data.length)];
+    loss += trainStep(ex.x, ex.y);
+  }
+  state.lastMsg = `Trained ${steps} step(s) on receipt stack.`;
+  updateKPIs();
+  recommendCurrent(true);
+}
+
+function recommendCurrent(silent=false){
+  const {p} = forward(state.x);
+  state.lastProbs = p;
+  let best = 0;
+  for(let i=1;i<p.length;i++) if(p[i]>p[best]) best=i;
+  state.lastPred = best;
+
+  const lines = p.map((v,i)=> `${drinks[i]}: ${(v*100).toFixed(1)}%`).join("<br/>");
+  el("recBox").innerHTML = `<b>Recommendation:</b> ${drinks[best]}<br/><span class="muted">Probabilities</span><br/>${lines}`;
+
+  if(!silent) state.lastMsg = `Recommended: ${drinks[best]}`;
+  draw();
+}
+
+function updateKPIs(){
+  el("kpiN").textContent = String(state.data.length);
+
+  if(state.data.length===0){
+    el("kpiLoss").textContent = "—";
+    el("kpiAcc").textContent = "—";
+    return;
+  }
+  // evaluate on training set
+  let totalLoss=0, correct=0;
+  for(const ex of state.data){
+    const {p} = forward(ex.x);
+    totalLoss += lossCE(p, ex.y);
+    let best=0; for(let i=1;i<p.length;i++) if(p[i]>p[best]) best=i;
+    if(best===ex.y) correct++;
+  }
+  const avgLoss = totalLoss/state.data.length;
+  const acc = correct/state.data.length;
+  el("kpiLoss").textContent = avgLoss.toFixed(3);
+  el("kpiAcc").textContent = (acc*100).toFixed(1) + "%";
+}
+
+function setUI(){
+  const [sweet,caf,milk,temp] = state.x;
+  el("vSweet").textContent = sweet.toFixed(2);
+  el("vCaf").textContent   = caf.toFixed(2);
+  el("vMilk").textContent  = milk.toFixed(2);
+  el("vTemp").textContent  = temp.toFixed(2);
+  el("vLR").textContent    = state.lr.toFixed(2);
+  el("vSteps").textContent = String(state.steps);
+}
+
+function randomCustomer(){
+  // gentle bias toward realistic combos
+  state.x = [
+    Math.random(),
+    Math.random(),
+    Math.random(),
+    Math.random()
+  ];
+  syncSliders();
+  state.lastMsg = "Random customer walked in.";
+  recommendCurrent(true);
+}
+
+function syncSliders(){
+  el("sweet").value = state.x[0];
+  el("caf").value   = state.x[1];
+  el("milk").value  = state.x[2];
+  el("temp").value  = state.x[3];
+  setUI();
+  draw();
+}
+
+function addExample(){
+  const x = state.x.slice();
+  const y = parseInt(el("label").value,10);
+  state.data.push({x,y});
+  state.lastMsg = `Added receipt: (${x.map(v=>v.toFixed(2)).join(", ")}) → ${drinks[y]}`;
+  updateKPIs();
+  draw();
+}
+
+// --- Drawing ---
+function resizeCanvas(){
+  // keep crisp
+  const dpr = window.devicePixelRatio || 1;
+  const rect = canvas.getBoundingClientRect();
+  canvas.width  = Math.floor(rect.width * dpr);
+  canvas.height = Math.floor(rect.height * dpr);
+  ctx.setTransform(dpr,0,0,dpr,0,0);
+  draw();
+}
+
+function drawNode(x,y,r,label,sub,color){
+  ctx.beginPath();
+  ctx.arc(x,y,r,0,Math.PI*2);
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.strokeStyle = "rgba(255,255,255,.15)";
+  ctx.lineWidth = 1;
+  ctx.stroke();
+
+  ctx.fillStyle = "rgba(255,255,255,.92)";
+  ctx.font = "600 12px system-ui";
+  ctx.textAlign = "center";
+  ctx.fillText(label, x, y+4);
+
+  if(sub){
+    ctx.fillStyle = "rgba(147,164,184,.95)";
+    ctx.font = "11px system-ui";
+    ctx.fillText(sub, x, y+r+14);
+  }
+}
+
+function drawEdge(x1,y1,x2,y2,w){
+  const mag = Math.min(1.0, Math.abs(w)/1.2);
+  const width = 0.8 + 4.8*mag;
+  const alpha = 0.10 + 0.55*mag;
+  const pos = w>=0;
+
+  ctx.beginPath();
+  ctx.moveTo(x1,y1);
+  ctx.lineTo(x2,y2);
+  ctx.lineWidth = width;
+  ctx.strokeStyle = pos ? `rgba(52,211,153,${alpha})` : `rgba(251,113,133,${alpha})`;
+  ctx.stroke();
+}
+
+function draw(){
+  const W = canvas.clientWidth;
+  const H = canvas.clientHeight;
+  ctx.clearRect(0,0,W,H);
+
+  // layout
+  const pad = 38;
+  const col1 = pad + 60;
+  const col2 = W/2;
+  const col3 = W - pad - 70;
+
+  const inY = [90, 190, 290, 390];
+  const hidY = [70, 150, 230, 310, 390];
+  const outY = [110, 210, 310, 410];
+
+  // edges input->hidden
+  for(let i=0;i<5;i++){
+    for(let j=0;j<4;j++){
+      drawEdge(col1+28, inY[j], col2-28, hidY[i], state.W1[i][j]);
+    }
+  }
+  // edges hidden->output
+  for(let i=0;i<4;i++){
+    for(let j=0;j<5;j++){
+      drawEdge(col2+28, hidY[j], col3-28, outY[i], state.W2[i][j]);
+    }
+  }
+
+  // nodes: inputs
+  const inColor = "rgba(125,211,252,.22)";
+  for(let j=0;j<4;j++){
+    drawNode(col1, inY[j], 22, inputNames[j], state.x[j].toFixed(2), inColor);
+  }
+
+  // hidden nodes show activation
+  const {z1,h} = forward(state.x);
+  for(let i=0;i<5;i++){
+    const act = h[i];
+    const intensity = Math.min(1, act/2.0);
+    const color = `rgba(52,211,153,${0.18 + 0.35*intensity})`;
+    drawNode(col2, hidY[i], 22, hiddenNames[i], `act ${act.toFixed(2)}`, color);
+  }
+
+  // output nodes show probabilities
+  for(let i=0;i<4;i++){
+    const p = state.lastProbs[i] ?? 0.25;
+    const intensity = p;
+    const color = `rgba(251,191,36,${0.18 + 0.55*intensity})`;
+    const tag = (i===state.lastPred) ? "★" : "";
+    drawNode(col3, outY[i], 24, tag, `${drinks[i]} ${(p*100).toFixed(0)}%`, color);
+  }
+
+  // title text overlay
+  ctx.fillStyle = "rgba(232,238,247,.92)";
+  ctx.font = "700 14px system-ui";
+  ctx.textAlign = "left";
+  ctx.fillText("Flow: preferences → hidden tastes → drink recommendation", pad, 30);
+
+  ctx.fillStyle = "rgba(147,164,184,.95)";
+  ctx.font = "12px system-ui";
+  ctx.fillText(state.lastMsg, pad, 52);
+}
+
+// --- Wiring UI ---
+function bind(){
+  const s = el("sweet"), c=el("caf"), m=el("milk"), t=el("temp");
+  const lr = el("lr"), steps = el("steps");
+  const label = el("label");
+
+  function onSlider(){
+    state.x = [parseFloat(s.value),parseFloat(c.value),parseFloat(m.value),parseFloat(t.value)];
+    setUI();
+    recommendCurrent(true);
+  }
+  s.addEventListener("input", onSlider);
+  c.addEventListener("input", onSlider);
+  m.addEventListener("input", onSlider);
+  t.addEventListener("input", onSlider);
+
+  lr.addEventListener("input", ()=>{
+    state.lr = parseFloat(lr.value);
+    setUI();
+  });
+  steps.addEventListener("input", ()=>{
+    state.steps = parseInt(steps.value,10);
+    setUI();
+  });
+
+  label.addEventListener("change", ()=>{
+    state.y = parseInt(label.value,10);
+  });
+
+  el("addExample").addEventListener("click", addExample);
+  el("autoSample").addEventListener("click", randomCustomer);
+  el("recommend").addEventListener("click", ()=>recommendCurrent(false));
+  el("trainOnce").addEventListener("click", ()=>train(state.steps));
+  el("trainMany").addEventListener("click", ()=>train(state.steps*10));
+  el("reset").addEventListener("click", ()=>{
+    state.data = [];
+    init();
+    state.lastMsg = "Reset brain & cleared receipt stack.";
+    el("recBox").innerHTML = `<b>Recommendation:</b> —<br/><span class="muted">Click “Recommend now” to see probabilities.</span>`;
+    updateKPIs();
+    draw();
+  });
+
+  window.addEventListener("resize", resizeCanvas);
+}
+
+// Boot
+bind();
+init();
+resizeCanvas();
+setUI();
+recommendCurrent(true);
+</script>
+</body>
+</html>
